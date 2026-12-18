@@ -1,0 +1,73 @@
+# Packs Accent Picker into Accent-Picker-<version>.dmg on a GitHub Mac and attaches it to the release.
+#
+#   • Publish a release on GitHub (Releases › Draft a new release, tag v<version>): the .dmg is added to it.
+#   • Or by hand: Actions › Release › Run workflow, with the tag of an existing release.
+#
+# If the release already has Accent-Picker-<version>-macOS.zip (made with `bash build.sh --release`),
+# the .dmg contains that exact app. Otherwise the app is built here and the zip is attached too.
+# The tag must match VERSION in build.sh.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag of the release, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  dmg:
+    runs-on: macos-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version
+        run: |
+          VERSION="$(sed -n 's/^VERSION="\(.*\)"$/\1/p' build.sh)"
+          echo "VERSION=${VERSION}" >> "${GITHUB_ENV}"
+          if [ "v${VERSION}" != "$(printf '%s' "${TAG}" | tr 'V' 'v')" ]; then
+            echo "::error::build.sh says ${VERSION} but the tag is ${TAG}"
+            exit 1
+          fi
+
+      - name: Get the app
+        run: |
+          ZIP="Accent-Picker-${VERSION}-macOS.zip"
+          mkdir -p build
+          if gh release download "${TAG}" --pattern "${ZIP}" --dir build; then
+            echo "Using the app already published in ${ZIP}"
+            ditto -x -k "build/${ZIP}" build
+          else
+            bash build.sh --release
+            gh release upload "${TAG}" "build/${ZIP}" --clobber
+          fi
+          lipo "build/Accent Picker.app/Contents/MacOS/AccentPicker" -verify_arch arm64 x86_64
+          lipo -archs "build/Accent Picker.app/Contents/MacOS/AccentPicker"
+
+      - name: Make the disk image
+        run: bash tools/make_dmg.sh
+
+      - name: Picture of the disk image window
+        continue-on-error: true
+        run: bash tools/preview_dmg.sh "build/Accent-Picker-${VERSION}.dmg" build/dmg-window.png
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dmg-window
+          path: build/dmg-window.png
+          if-no-files-found: ignore
+
+      - name: Publish
+        run: gh release upload "${TAG}" "build/Accent-Picker-${VERSION}.dmg" --clobber

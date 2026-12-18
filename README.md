@@ -32,8 +32,8 @@ All the system and hardware accents in one window. Hover a color to preview it o
 
 ### Install
 
-1. Download **Accent-Picker-x.x.x-macOS.zip** from the [latest release](https://github.com/lucasaym/macos-accent-colors/releases/latest).
-2. Double-click the zip, then drag **Accent Picker** into your **Applications** folder.
+1. Download **Accent-Picker-x.x.x.dmg** from the [latest release](https://github.com/lucasaym/macos-accent-colors/releases/latest).
+2. Open it, then drag **Accent Picker** onto **Applications**.
 3. Open it. macOS shows *"Accent Picker" Not Opened*: click **Done**.
 4. Open **System Settings › Privacy & Security**, scroll down to *"Accent Picker" was blocked…*, and click **Open Anyway**. Confirm with your password or Touch ID.
 
@@ -98,7 +98,8 @@ The script compiles the app, installs **Accent Picker** into Applications and op
 | --- | --- |
 | `bash build.sh` | builds `build/Accent Picker.app` without installing it |
 | `bash build.sh --install` | builds it, installs it into Applications and opens it |
-| `bash build.sh --release` | builds `build/Accent-Picker-x.x.x-macOS.zip`, the file attached to releases |
+| `bash build.sh --release` | builds `build/Accent-Picker-x.x.x-macOS.zip` |
+| `bash tools/make_dmg.sh` | packs the app already in `build/` into `build/Accent-Picker-x.x.x.dmg` |
 
 <details>
 <summary>Publishing a new version (maintainer)</summary>
@@ -110,7 +111,7 @@ The script compiles the app, installs **Accent Picker** into Applications and op
    bash build.sh --release && open build
    ```
 
-3. On GitHub: **Releases › Draft a new release**, create the tag (`v1.0.0`), and drag `Accent-Picker-x.x.x-macOS.zip` into *Attach binaries*. GitHub adds the source code automatically.
+3. On GitHub: **Releases › Draft a new release**, create the tag (`v1.0.0`), and drag `Accent-Picker-x.x.x-macOS.zip` into *Attach binaries*. Once it's published, [`release.yml`](.github/workflows/release.yml) packs that app into the `.dmg` and attaches it.
 
 </details>
 
